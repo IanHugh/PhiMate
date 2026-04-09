@@ -49,7 +49,7 @@ from src.models.phimate import CrossFusionModel
 # Load model
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 model = CrossFusionModel(input_dim=1024, hidden_dim=128, heads=4)
-checkpoint = torch.load('final_model.pt', map_location=device)
+checkpoint = torch.load('final_model.pt', map_location=device, weights_only=False)
 model.load_state_dict(checkpoint['model_state_dict'])
 model = model.to(device)
 model.eval()
@@ -80,9 +80,9 @@ print(f'Prediction: {"INTERACTION" if prob > 0.5 else "NO INTERACTION"}')
 
 | Metric | Value |
 |--------|-------|
-| **AUC** | **0.9929** |
-| AUPR | 0.9923 |
-| Accuracy | 0.9615 |
+| **AUC** | **0.9700** |
+| AUPR | 0.9667 |
+| Accuracy | 0.9132 |
 
 *Model trained with torch.manual_seed(0)*
 
@@ -153,7 +153,7 @@ PhiMate/
 │   ├── train.py, evaluate.py, predict.py
 ├── notebooks/                 # Analysis notebooks
 ├── checkpoints/
-│   └── final_model.pt       # Trained model (AUC=0.9929)
+│   └── final_model.pt       # Trained model (AUC=0.9700)
 ├── data/
 │   └── example_pairs.csv     # Example predictions
 └── configs/
