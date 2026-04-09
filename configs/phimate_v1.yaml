@@ -1,0 +1,44 @@
+# PhiMate Configuration File
+# Version 1: Standard training configuration
+
+model:
+  input_dim: 1024         # ProtBERT embedding dimension
+  hidden_dim: 128         # Hidden dimension for cross-attention
+  heads: 4               # Number of attention heads
+  self_attention_depth: 2 # Self-attention layers per genome
+  cross_attention_depth: 1 # Cross-attention layers between genomes
+  dropout: 0.2            # Dropout rate
+
+training:
+  epochs: 100            # Training epochs
+  batch_size: 128        # Batch size
+  learning_rate: 0.0001   # Learning rate
+  weight_decay: 0.01     # Weight decay
+  warmup_epochs: 5       # Warmup epochs
+
+data:
+  # Data directories (relative to project root or absolute)
+  data_dirs:
+    KG-3647: ./data/Full_Benchmark/benchmark_KG-3647
+    KG-1230: ./data/Full_Benchmark/benchmark_KG-1230
+    AF-5399: ./data/Full_Benchmark/benchmark_AF-5399
+    VH-1215: ./data/Full_Benchmark/benchmark_VH-1215
+  
+  # Enhancement type for data loading
+  enhancement_type: processed_filtered_records
+  
+  # Maximum proteins per genome (for padding/truncation)
+  max_proteins: 512
+
+experiment_name: phimate_experiment
+seed: 42  # Not used for reproducibility
+device: cuda
+save_dir: ./checkpoints
+
+# Evaluation epochs (which epochs to evaluate on test set)
+test_epochs:
+  - 10
+  - 20
+  - 30
+  - 50
+  - 100
