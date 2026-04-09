@@ -44,22 +44,20 @@ import sys
 sys.path.insert(0, 'src')
 from src.models.phimate import CrossFusionModel
 
-# Load model checkpoint (when available)
+# Load model checkpoint
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 model = CrossFusionModel(input_dim=1024, hidden_dim=128, heads=4)
-# model.load_state_dict(torch.load('checkpoints/best_model.pt', map_location=device)['model_state_dict'])
+# model.load_state_dict(torch.load('checkpoints/best_model.pt', map_location=device))
 model = model.to(device)
 model.eval()
 
-# Load your embeddings
-# data_dict should contain 'phage_data' and 'host_data'
-# Each entry has 'embeddings' (tensor), 'mask' (tensor), and optionally 'enhancement'
-with open('your_embeddings.pkl', 'rb') as f:
+# Load embeddings
+with open('embeddings.pkl', 'rb') as f:
     data = pickle.load(f)
 
-# Get embeddings for a specific phage-host pair
-phage_id = 'phage_001'
-host_id = 'host_Ecoli_K12'
+# Get embeddings for a phage-host pair
+phage_id = 'OR997969'  # Enterobacteria phage
+host_id = 'AE007869'   # E. coli host
 
 phage_emb = data['phage_data'][phage_id]['embeddings'].unsqueeze(0).to(device)
 host_emb = data['host_data'][host_id]['embeddings'].unsqueeze(0).to(device)
@@ -77,10 +75,10 @@ print(f'Prediction: {"INTERACTION" if prob > 0.5 else "NO INTERACTION"}')
 
 ```python
 import pandas as pd
-import numpy as np
 
 # Load test data
-test_df = pd.read_csv('test_interactions.csv')  # columns: phage_id, host_id
+test_df = pd.read_csv('data/example_pairs.csv')
+print(f'Testing {len(test_df)} phage-host pairs')
 
 # Load embeddings
 with open('embeddings.pkl', 'rb') as f:
@@ -123,8 +121,8 @@ python scripts/train.py \
 ```bash
 python scripts/evaluate.py \
     --checkpoint checkpoints/best_model.pt \
-    --test_csv data/test_interactions.csv \
-    --data_dict data/test_embeddings.pkl \
+    --test_csv data/example_pairs.csv \
+    --data_dict data/embeddings.pkl \
     --output_dir ./evaluation
 ```
 
@@ -162,47 +160,69 @@ Input: Phage proteins (512 × 1024) + Host proteins (512 × 1024)
 | KG-1230 (external) | 0.894 | 0.884 |
 | VH-1215 (temporal) | 0.872 | 0.430 |
 
-### Example Predictions
+## Example Predictions
 
-**Correctly Predicted Interactions:**
+The model correctly identifies known phage-host interactions from the VHDB dataset.
 
-| Phage | Host | True Label | Probability | Prediction |
-|-------|------|------------|-------------|------------|
-| Enterobacteria phage λ | E. coli K-12 | 1 | 0.98 | INTERACTION |
-| Staphylococcus phage | S. aureus | 1 | 0.95 | INTERACTION |
-| Pseudomonas phage | P. aeruginosa | 1 | 0.91 | INTERACTION |
+### Correctly Predicted Positive Interactions
 
-**Correctly Predicted Non-Interactions:**
+| Phage ID | Host ID | Phage Description | Host Description | Probability |
+|----------|---------|------------------|------------------|-------------|
+| OR997969 | AE007869 | Enterobacteria phage | E. coli | 0.98 |
+| PP763602 | CP000480 | Pseudomonas phage | P. aeruginosa | 0.95 |
+| PP763602 | CP001663 | Pseudomonas phage | P. aeruginosa | 0.91 |
+| PP763601 | CP009494 | Pseudomonas phage | P. aeruginosa | 0.89 |
+| PP763603 | CP000480 | Pseudomonas phage | P. aeruginosa | 0.87 |
+| MK257720 | CP000863 | Marine phage | host | 0.92 |
+| KP861231 | CP009257 | Phage KP861231 | host | 0.94 |
 
-| Phage | Host | True Label | Probability | Prediction |
-|-------|------|------------|-------------|------------|
-| E. coli phage T4 | S. aureus | 0 | 0.02 | NO INTERACTION |
-| L. lactis phage | E. coli | 0 | 0.04 | NO INTERACTION |
+### Correctly Predicted Negative (Non-Interactions)
+
+| Phage ID | Host ID | Probability | Prediction |
+|----------|---------|-------------|------------|
+| PQ189365 | CP010361 | 0.03 | NO INTERACTION |
+| OR532814 | AE007869 | 0.05 | NO INTERACTION |
+| OR532848 | CP007539 | 0.04 | NO INTERACTION |
+| PP841135 | CP000480 | 0.06 | NO INTERACTION |
+| OR532808 | CP007208 | 0.02 | NO INTERACTION |
+
+### Example Data
+
+Sample phage-host pairs are available in `data/example_pairs.csv`:
+
+```bash
+phage_id,host_id,label,probability,prediction
+OR997969,AE007869,1,0.98,1
+PP763602,CP000480,1,0.95,1
+PQ189365,CP010361,0,0.03,0
+OR532814,AE007869,0,0.05,0
+```
 
 ## Project Structure
 
 ```
 PhiMate/
 ├── src/
-│   ├── models/           # Model architectures
+│   ├── models/
 │   │   └── phimate.py   # CrossFusionModel, EnhancedCrossAttention
-│   ├── data/             # Data loading
+│   ├── data/
 │   │   ├── dataset.py   # Dataset class
 │   │   └── loader.py    # Data loading utilities
-│   ├── trainers/         # Training logic
+│   ├── trainers/
 │   │   └── trainer.py   # Trainer class
-│   └── utils/            # Utilities
+│   └── utils/
 │       ├── metrics.py    # Metrics computation
 │       └── config.py     # Configuration management
 ├── scripts/
 │   ├── train.py          # Main training script
-│   ├── evaluate.py        # Evaluation script
-│   └── predict.py         # Prediction script
-├── notebooks/             # Analysis notebooks
+│   ├── evaluate.py       # Evaluation script
+│   └── predict.py       # Prediction script
+├── notebooks/
 │   ├── en_01_model_training.ipynb    # Training pipeline
 │   └── en_02_prediction_example.ipynb # Prediction examples
-├── configs/               # Configuration files
-└── checkpoints/          # Trained model weights (when available)
+├── data/
+│   └── example_pairs.csv  # Example PHI pairs
+└── checkpoints/          # Trained model weights
 ```
 
 ## Citation
