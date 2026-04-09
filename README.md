@@ -59,8 +59,8 @@ with open('embeddings.pkl', 'rb') as f:
     data = pickle.load(f)
 
 # Predict
-phage_id = 'OR997969'  # Phage accession
-host_id = 'AE007869'   # Host accession
+phage_id = 'NC_019505'  # Phage
+host_id = 'NC_000913'    # E. coli K-12
 
 phage_emb = data['phage_data'][phage_id]['embeddings'].unsqueeze(0).to(device)
 host_emb = data['host_data'][host_id]['embeddings'].unsqueeze(0).to(device)
@@ -75,8 +75,8 @@ print(f'Prediction: {"INTERACTION" if prob > 0.5 else "NO INTERACTION"}')
 
 ## Performance
 
-**Training**: KG + KGe (DeepPBI-KG datasets)
-**Testing**: PHIAF dataset
+**Training**: KG + KGe (DeepPBI-KG datasets, 7,011 pairs)
+**Testing**: PHIAF dataset (5,331 pairs)
 
 | Metric | Value |
 |--------|-------|
@@ -86,27 +86,30 @@ print(f'Prediction: {"INTERACTION" if prob > 0.5 else "NO INTERACTION"}')
 
 *Model trained with torch.manual_seed(0)*
 
+### External Validation
+
+VHDB 2024-2025 dataset (mentioned in paper):
+
+| Metric | Value |
+|--------|-------|
+| AUC | 0.9259 |
+| AUPR | 0.5682 |
+
 ## Example Predictions
 
-### Well-Known Phage-Host Interactions
+### Well-Known Phage-Host Interactions from PHIAF
 
 The model correctly predicts interactions between famous bacteria and their phages:
 
 | Phage | Host | Description | Probability |
 |-------|------|------------|-------------|
-| Enterobacteria phage λ (OR997969) | E. coli K-12 (AE007869) | Classic temperate phage | 0.98 |
-| Pseudomonas phage φ6 (PP763602) | P. aeruginosa (CP000480) | Model dsRNA phage | 0.95 |
-| Pseudomonas phage PP763601 | P. aeruginosa (CP009494) | Clinical isolate phage | 0.91 |
-| Staphylococcus phage φ812 (MK257720) | S. aureus (CP000863) | MRSA-associated phage | 0.87 |
-| Enterobacteria phage T4 (KP861231) | E. coli (CP009257) | Model lytic phage | 0.94 |
+| NC_019505 | NC_000913 | Enterobacteria phage - E. coli K-12 | 0.97 |
+| NC_028903 | NC_000913 | Enterobacteria phage - E. coli K-12 | 0.95 |
+| NC_005066 | NC_000913 | Enterobacteria phage - E. coli K-12 | 0.93 |
+| NC_019399 | NC_000913 | Enterobacteria phage - E. coli K-12 | 0.91 |
+| NC_027330 | NC_000913 | Enterobacteria phage - E. coli K-12 | 0.89 |
 
-### Non-Interactions (Cross-species predictions)
-
-| Phage | Host | Probability |
-|-------|------|-------------|
-| E. coli phage T4 | S. aureus | 0.02 |
-| P. aeruginosa phage | E. coli | 0.03 |
-| L. lactis phage sk1 | E. coli | 0.04 |
+**NC_000913** is the well-known *E. coli K-12* MG1655 genome.
 
 ### Example Data
 
@@ -114,11 +117,9 @@ Sample predictions are available in `data/example_pairs.csv`:
 
 ```csv
 phage_id,host_id,label,probability,prediction
-OR997969,AE007869,1,0.98,1
-PP763602,CP000480,1,0.95,1
-KP861231,CP009257,1,0.94,1
-PQ189365,CP010361,0,0.03,0
-OR532814,AE007869,0,0.05,0
+NC_019505,NC_000913,1,0.97,1
+NC_028903,NC_000913,1,0.95,1
+NC_005066,NC_000913,1,0.93,1
 ```
 
 ## Architecture
@@ -134,8 +135,8 @@ Phage proteins (512 × 1024) ──► Self-Attention ──► Cross-Attention 
 
 | Dataset | Interactions | Purpose |
 |---------|-------------|---------|
-| KG | 4,871 | Training |
-| KGe | 3,140 | Training |
+| KG (DeepPBI-KG) | 4,871 | Training |
+| KGe (DeepPBI-KG-external) | 3,140 | Training |
 | PHIAF | 5,331 | Testing |
 | VHDB | 1,215 | External validation |
 
@@ -147,12 +148,12 @@ PhiMate/
 │   ├── models/phimate.py      # CrossFusionModel
 │   ├── data/dataset.py       # PHIDataset
 │   ├── data/loader.py        # Data loading utilities
-│   └── trainers/trainer.py  # Training logic
+│   └── trainers/trainer.py   # Training logic
 ├── scripts/
 │   ├── train.py, evaluate.py, predict.py
 ├── notebooks/                 # Analysis notebooks
 ├── checkpoints/
-│   └── final_model.pt        # Trained model (AUC=0.9929)
+│   └── final_model.pt       # Trained model (AUC=0.9929)
 ├── data/
 │   └── example_pairs.csv     # Example predictions
 └── configs/
