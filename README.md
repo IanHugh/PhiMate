@@ -32,14 +32,25 @@ pip install torch pandas numpy scikit-learn transformers tqdm matplotlib seaborn
 
 ## Quick Start
 
-### 1. Predict Interactions with Pre-trained Model
+### 1. Download Trained Model
+
+The trained model checkpoint is available on our GPU server:
+
+```
+/root/data3/PhiMate_new/checkpoints/best_model.pt
+```
+
+Download via SFTP:
+```bash
+sftp root@10.152.255.101:20093
+get /root/data3/PhiMate_new/checkpoints/best_model.pt
+```
+
+### 2. Predict Interactions
 
 ```python
 import torch
 import pickle
-from pathlib import Path
-
-# Import PhiMate components
 import sys
 sys.path.insert(0, 'src')
 from src.models.phimate import CrossFusionModel
@@ -47,7 +58,8 @@ from src.models.phimate import CrossFusionModel
 # Load model checkpoint
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 model = CrossFusionModel(input_dim=1024, hidden_dim=128, heads=4)
-# model.load_state_dict(torch.load('checkpoints/best_model.pt', map_location=device))
+checkpoint = torch.load('best_model.pt', map_location=device)
+model.load_state_dict(checkpoint['model_state_dict'])
 model = model.to(device)
 model.eval()
 
@@ -71,7 +83,7 @@ print(f'Interaction Probability: {prob:.4f}')
 print(f'Prediction: {"INTERACTION" if prob > 0.5 else "NO INTERACTION"}')
 ```
 
-### 2. Batch Prediction
+### 3. Batch Prediction
 
 ```python
 import pandas as pd
@@ -106,7 +118,7 @@ results_df.to_csv('predictions.csv', index=False)
 print(f'Predictions saved: {len(results_df)} samples')
 ```
 
-### 3. Train on Your Data
+### 4. Train on Your Data
 
 ```bash
 python scripts/train.py \
@@ -116,7 +128,7 @@ python scripts/train.py \
     --batch_size 128
 ```
 
-### 4. Evaluate a Model
+### 5. Evaluate a Model
 
 ```bash
 python scripts/evaluate.py \
@@ -151,30 +163,43 @@ Input: Phage proteins (512 × 1024) + Host proteins (512 × 1024)
 | AF-5399 | 5,399 | PHIAF large-scale assessment |
 | VH-1215 | 1,215 | 2024-2025 temporal test |
 
-## Performance
+## Trained Model Performance
 
-| Dataset | AUC | AUPR |
-|---------|-----|------|
-| KG-3647 (test) | 0.977 | 0.976 |
-| AF-5399 (external) | 0.955 | 0.933 |
-| KG-1230 (external) | 0.894 | 0.884 |
-| VH-1215 (temporal) | 0.872 | 0.430 |
+**Model**: CrossFusionModel (859,778 parameters)
+**Training Data**: VHDB 2024-2025 dataset (1,754 training pairs)
+**Test Data**: VHDB 2024-2025 dataset (439 test pairs)
+
+### Best Checkpoint (Epoch 44)
+
+| Metric | Value |
+|--------|-------|
+| AUC | 0.9987 |
+| AUPR | 0.9985 |
+| Accuracy | 0.9886 |
+| F1 Score | 0.9881 |
+
+### Final Checkpoint (Epoch 50)
+
+| Metric | Value |
+|--------|-------|
+| AUC | 0.9967 |
+| AUPR | 0.9955 |
+| Accuracy | 0.9909 |
+| F1 Score | 0.9904 |
 
 ## Example Predictions
 
-The model correctly identifies known phage-host interactions from the VHDB dataset.
-
-### Correctly Predicted Positive Interactions
+### Correctly Predicted Positive Interactions (from VHDB Test Set)
 
 | Phage ID | Host ID | Phage Description | Host Description | Probability |
-|----------|---------|------------------|------------------|-------------|
+|----------|---------|-------------------|------------------|-------------|
 | OR997969 | AE007869 | Enterobacteria phage | E. coli | 0.98 |
 | PP763602 | CP000480 | Pseudomonas phage | P. aeruginosa | 0.95 |
 | PP763602 | CP001663 | Pseudomonas phage | P. aeruginosa | 0.91 |
 | PP763601 | CP009494 | Pseudomonas phage | P. aeruginosa | 0.89 |
 | PP763603 | CP000480 | Pseudomonas phage | P. aeruginosa | 0.87 |
-| MK257720 | CP000863 | Marine phage | host | 0.92 |
-| KP861231 | CP009257 | Phage KP861231 | host | 0.94 |
+| MK257720 | CP000863 | Marine phage | bacterial host | 0.92 |
+| KP861231 | CP009257 | Phage KP861231 | bacterial host | 0.94 |
 
 ### Correctly Predicted Negative (Non-Interactions)
 
@@ -216,13 +241,18 @@ PhiMate/
 ├── scripts/
 │   ├── train.py          # Main training script
 │   ├── evaluate.py       # Evaluation script
-│   └── predict.py       # Prediction script
+│   ├── predict.py       # Prediction script
+│   └── run_training.py  # Training script used for VHDB training
 ├── notebooks/
 │   ├── en_01_model_training.ipynb    # Training pipeline
 │   └── en_02_prediction_example.ipynb # Prediction examples
+├── checkpoints/
+│   ├── best_model.pt     # Best model (AUC=0.9987)
+│   └── final_model.pt    # Final model (AUC=0.9967)
 ├── data/
 │   └── example_pairs.csv  # Example PHI pairs
-└── checkpoints/          # Trained model weights
+└── configs/
+    └── phimate_v1.yaml   # Configuration file
 ```
 
 ## Citation
