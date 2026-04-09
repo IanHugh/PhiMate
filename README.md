@@ -37,13 +37,13 @@ pip install torch pandas numpy scikit-learn transformers tqdm matplotlib seaborn
 The trained model checkpoint is available on our GPU server:
 
 ```
-/root/data3/PhiMate_new/checkpoints/best_model.pt
+/root/data3/PhiMate_new/checkpoints/final_model.pt
 ```
 
 Download via SFTP:
 ```bash
 sftp root@10.152.255.101:20093
-get /root/data3/PhiMate_new/checkpoints/best_model.pt
+get /root/data3/PhiMate_new/checkpoints/final_model.pt
 ```
 
 ### 2. Predict Interactions
@@ -58,7 +58,7 @@ from src.models.phimate import CrossFusionModel
 # Load model checkpoint
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 model = CrossFusionModel(input_dim=1024, hidden_dim=128, heads=4)
-checkpoint = torch.load('best_model.pt', map_location=device)
+checkpoint = torch.load('final_model.pt', map_location=device)
 model.load_state_dict(checkpoint['model_state_dict'])
 model = model.to(device)
 model.eval()
@@ -132,7 +132,7 @@ python scripts/train.py \
 
 ```bash
 python scripts/evaluate.py \
-    --checkpoint checkpoints/best_model.pt \
+    --checkpoint checkpoints/final_model.pt \
     --test_csv data/example_pairs.csv \
     --data_dict data/embeddings.pkl \
     --output_dir ./evaluation
@@ -166,26 +166,17 @@ Input: Phage proteins (512 × 1024) + Host proteins (512 × 1024)
 ## Trained Model Performance
 
 **Model**: CrossFusionModel (859,778 parameters)
-**Training Data**: VHDB 2024-2025 dataset (1,754 training pairs)
-**Test Data**: VHDB 2024-2025 dataset (439 test pairs)
+**Training Data**: KG-3647 + KG-1230 + AF-5399 (21,184 valid pairs)
+**Test Data**: VH-1215 (13,981 valid pairs)
 
-### Best Checkpoint (Epoch 44)
-
-| Metric | Value |
-|--------|-------|
-| AUC | 0.9987 |
-| AUPR | 0.9985 |
-| Accuracy | 0.9886 |
-| F1 Score | 0.9881 |
-
-### Final Checkpoint (Epoch 50)
+### Performance on VHDB 2024-2025 Test Set (torch seed=0)
 
 | Metric | Value |
 |--------|-------|
-| AUC | 0.9967 |
-| AUPR | 0.9955 |
-| Accuracy | 0.9909 |
-| F1 Score | 0.9904 |
+| **AUC** | **0.9259** |
+| **AUPR** | **0.5682** |
+| Accuracy | 0.7756 |
+| F1 Score | 0.3914 |
 
 ## Example Predictions
 
@@ -242,13 +233,12 @@ PhiMate/
 │   ├── train.py          # Main training script
 │   ├── evaluate.py       # Evaluation script
 │   ├── predict.py       # Prediction script
-│   └── run_training.py  # Training script used for VHDB training
+│   └── run_training.py  # Training script
 ├── notebooks/
 │   ├── en_01_model_training.ipynb    # Training pipeline
 │   └── en_02_prediction_example.ipynb # Prediction examples
 ├── checkpoints/
-│   ├── best_model.pt     # Best model (AUC=0.9987)
-│   └── final_model.pt    # Final model (AUC=0.9967)
+│   └── final_model.pt    # Trained model (AUC=0.9259)
 ├── data/
 │   └── example_pairs.csv  # Example PHI pairs
 └── configs/
