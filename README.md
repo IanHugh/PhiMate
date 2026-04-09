@@ -169,7 +169,7 @@ Input: Phage proteins (512 × 1024) + Host proteins (512 × 1024)
 **Training Data**: KG-3647 + KG-1230 + AF-5399 (21,184 valid pairs)
 **Test Data**: VH-1215 (13,981 valid pairs)
 
-### Performance on VHDB 2024-2025 Test Set (torch seed=0)
+### Performance on VHDB 2024-2025 Test Set
 
 | Metric | Value |
 |--------|-------|
@@ -177,6 +177,8 @@ Input: Phage proteins (512 × 1024) + Host proteins (512 × 1024)
 | **AUPR** | **0.5682** |
 | Accuracy | 0.7756 |
 | F1 Score | 0.3914 |
+
+*Note: Results obtained with torch.manual_seed(0) for reproducibility.*
 
 ## Example Predictions
 
