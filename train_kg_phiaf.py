@@ -18,9 +18,6 @@ from torch.cuda.amp import autocast, GradScaler
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, precision_recall_curve, auc
 from tqdm import tqdm
 
-torch.manual_seed(0)
-print("Seed set to: 0")
-
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 print(f"Device: {device}")
 

@@ -34,7 +34,4 @@ The file example_pairs.csv contains example phage-host interaction pairs from th
 ## Full Dataset Access
 
 The complete VHDB 2024-2025 dataset (2,430 pairs) is available at:
-- GPU Server: /root/data3/PHAGE_HOST/Full_Benchmark/benchmark_VHDB2425_dataset/
 - File: data/2024_2025_VHDB_with_negatives.csv
-
-For embeddings, contact the authors or access the GPU server directly.
